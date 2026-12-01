@@ -3,15 +3,18 @@ import { motion } from "framer-motion";
 
 export function BarChart({ data, height = 180 }: { data: { label: string; value: number; value2?: number }[]; height?: number }) {
   const max = Math.max(1, ...data.flatMap((d) => [d.value, d.value2 ?? 0]));
+  // Pixel heights: % heights inside nested flex items resolve to 0 in Safari/WebKit (blank chart).
+  const plot = height - 26;
+  const h = (v: number) => (v > 0 ? Math.max(3, Math.round((v / max) * plot)) : 0);
   return (
     <div className="flex items-end gap-3" style={{ height }}>
       {data.map((d, i) => (
         <div key={d.label} className="flex flex-1 flex-col items-center gap-2">
-          <div className="flex w-full flex-1 items-end justify-center gap-1">
-            <motion.div initial={{ height: 0 }} animate={{ height: `${(d.value / max) * 100}%` }} transition={{ delay: i * 0.05, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          <div className="flex w-full items-end justify-center gap-1" style={{ height: plot }}>
+            <motion.div initial={{ height: 0 }} animate={{ height: h(d.value) }} transition={{ delay: i * 0.05, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               className="w-full max-w-6 rounded-t-md bg-brand" title={`${d.value}`} />
             {d.value2 !== undefined && (
-              <motion.div initial={{ height: 0 }} animate={{ height: `${(d.value2 / max) * 100}%` }} transition={{ delay: i * 0.05 + 0.1, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              <motion.div initial={{ height: 0 }} animate={{ height: h(d.value2) }} transition={{ delay: i * 0.05 + 0.1, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                 className="w-full max-w-6 rounded-t-md bg-accent/70" title={`${d.value2}`} />
             )}
           </div>

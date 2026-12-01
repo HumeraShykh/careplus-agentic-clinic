@@ -348,15 +348,15 @@ Auth: `POST /api/auth/login` returns a token, sent as `Authorization: Bearer <to
 
 ## 🖼️ Screenshots
 
-> _Add screenshots to `docs/screenshots/` and link them here._
-
 | Home | Patient booking | Doctor appointments |
-|---|---|---|
-| _coming soon_ | _coming soon_ | _coming soon_ |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.png" alt="Public landing page" width="100%"> | <img src="docs/screenshots/patient-booking.png" alt="Patient booking with live slots" width="100%"> | <img src="docs/screenshots/doctor-appointments.png" alt="Doctor appointments" width="100%"> |
+| Public landing page | Three-step booking with live free slots | Doctor's booked patients, complete visit |
 
 | Admin analytics | FDE Workspace | Agent trace |
-|---|---|---|
-| _coming soon_ | _coming soon_ | _coming soon_ |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/admin-analytics.png" alt="Admin analytics overview" width="100%"> | <img src="docs/screenshots/fde-workspace.png" alt="FDE Workspace home" width="100%"> | <img src="docs/screenshots/agent-trace.png" alt="Agent ReAct trace" width="100%"> |
+| KPIs, 7-day chart and Analytics Agent insights | FDE modules with live success metrics | "I have fever, book tomorrow": Guardrail → Memory → Supervisor → Triage → Booking → Critic |
 
 ---
 
@@ -374,7 +374,7 @@ Auth: `POST /api/auth/login` returns a token, sent as `Authorization: Bearer <to
 
 ## 👩‍💻 Author
 
-**Humera Shaikh**, MS Agentic AI, University of East London (UEL)
+**Humera Shaikh**, MS Agentic AI, Sukkur IBA University
 
 Built as a Forward Deployed Engineering case study: discovery → configurable deployment → evaluation → human-in-the-loop → handover.
 
