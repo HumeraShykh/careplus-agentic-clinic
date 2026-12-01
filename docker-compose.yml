@@ -1,0 +1,20 @@
+# docker compose up --build   →   http://localhost:8080   (MCP endpoint: http://localhost:8080/mcp)
+services:
+  careplus:
+    build: .
+    image: careplus-clinic:2.0
+    container_name: careplus-clinic
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      DB_PATH: /data/careplus.db
+      # Optional: enables "LLM mode" (Admin → Settings). Without it the agents run fully offline.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    volumes:
+      - careplus-data:/data
+    restart: unless-stopped
+
+volumes:
+  careplus-data:

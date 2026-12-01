@@ -1,0 +1,45 @@
+{
+  "name": "careplus-clinic-v2",
+  "private": true,
+  "version": "2.0.0",
+  "description": "CarePlus Family Clinic V2 — FDE upgrade: role-based dashboards, multi-agent assistant, MCP tool server, SQLite API. Fictional demo clinic (MS Agentic AI class project).",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch server/index.ts",
+    "dev:web": "vite",
+    "build": "tsc -b && vite build && tsc -p tsconfig.server.json",
+    "start": "NODE_ENV=production tsx server/index.ts",
+    "mcp": "tsx server/mcp/stdio.ts",
+    "seed": "tsx server/seed.ts --reset",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "eval": "tsx server/agents/runEvals.ts",
+    "test:e2e": "node --import tsx tests/e2e/smoke.ts"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "framer-motion": "^14.14.0",
+    "lucide-react": "^1.84.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.0.7",
+    "playwright": "^1.65.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9",
+    "vite": "^8.4.0"
+  }
+}
