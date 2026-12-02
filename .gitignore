@@ -6,7 +6,7 @@ dist/
 *.tsbuildinfo
 
 # Local database (created and seeded on first run)
-data/
+/data/
 *.db
 *.db-shm
 *.db-wal
