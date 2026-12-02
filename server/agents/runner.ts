@@ -10,7 +10,9 @@ import { inputGuardrail, outputGuardrail } from "./guardrails.ts";
 import { detectLang } from "./language.ts";
 import { loadMemory, memoryAgent, memoryKey, saveMemory } from "./memory.ts";
 import { agentByName } from "./registry.ts";
-import { INTENT_AGENT, plan } from "./router.ts";
+import { INTENT_AGENT } from "./router.ts";
+import { intelligentPlan, isEmergency, reviewPublicReply } from "./intelligence.ts";
+import { clinicConfig } from "../config/clinicConfig.ts";
 import type { Artifact, Ctx, Intent, Risk, SessionUser, Step } from "./types.ts";
 
 export interface ChatResult {
@@ -33,10 +35,13 @@ export interface ChatResult {
 
 const MAX_TURNS = 6;
 
-export async function runAssistant(message: string, opts: { user: SessionUser | null; sessionId: string; persist?: boolean }): Promise<ChatResult> {
+export async function runAssistant(message: string, opts: { user: SessionUser | null; sessionId: string; persist?: boolean; forceRules?: boolean }): Promise<ChatResult> {
   const t0 = performance.now();
   // Feature flags evaluated per session (staged rollout: stable hash bucket < rollout %)
   const flags = effectiveFlags(getFlags(), opts.user?.id ?? opts.sessionId);
+  if (opts.forceRules) flags.llmMode = false;
+  const redFlags = [...clinicConfig.redFlags, ...getRedFlags()];
+  const emergency = isEmergency(message, redFlags);
   const lang = detectLang(message);
   const ctx: Ctx = {
     input: message, raw: message, full: message, lang, user: opts.user, sessionId: opts.sessionId, flags, steps: [], artifacts: [],
@@ -65,7 +70,7 @@ export async function runAssistant(message: string, opts: { user: SessionUser | 
   };
 
   // Rollout flag: a percentage of sessions get the assistant (canary release)
-  if (!flags.aiAssistant) {
+  if (!flags.aiAssistant && !emergency) {
     path.push("Supervisor Agent");
     ctx.steps.push({ agent: "Supervisor Agent", kind: "thought", detail: "Assistant disabled for this session by feature flag." });
     return finish("The virtual assistant is not available right now. Please use the patient portal or call reception during clinic hours.");
@@ -78,10 +83,10 @@ export async function runAssistant(message: string, opts: { user: SessionUser | 
   ctx.full = g.text;
   ctx.steps.push({ agent: "Guardrail Agent", kind: "guardrail", detail: g.ok ? `Input passed${g.flags.length ? ` (${g.flags.join(", ")})` : ""}.` : `Input tripwire: ${g.flags.join(", ")}.` });
   path.push("Guardrail Agent");
-  if (!g.ok) return finish(g.message!);
+  if (!g.ok && !emergency) return finish(g.message!);
 
   // Client configuration: languages the clinic has enabled for the assistant
-  if (!languageEnabled(lang)) {
+  if (!languageEnabled(lang) && !emergency) {
     ctx.steps.push({ agent: "Guardrail Agent", kind: "guardrail", detail: `Language "${lang}" is turned off in the clinic configuration.` });
     guard.push("language_disabled");
     return finish("Sorry, this clinic's assistant currently accepts messages in English only. Please write your question in English, or call reception.");
@@ -92,7 +97,7 @@ export async function runAssistant(message: string, opts: { user: SessionUser | 
   path.push("Memory Agent");
 
   // 3 · Plan (Supervisor + Planner)
-  const steps = plan(ctx.input, getRedFlags(), ctx);
+  const steps = await intelligentPlan(ctx, redFlags, opts.forceRules);
   ctx.intent = steps[0].intent;
   path.push("Supervisor Agent");
   ctx.steps.push({ agent: "Supervisor Agent", kind: "plan", detail: steps.length > 1 ? `Multi-intent plan: ${steps.map((s, i) => `${i + 1}. ${s.intent} ("${s.text}")`).join(" → ")}` : `Intent: ${ctx.intent} → ${INTENT_AGENT[ctx.intent]}` });
@@ -100,6 +105,7 @@ export async function runAssistant(message: string, opts: { user: SessionUser | 
   // 4 · Agent loop with handoffs
   let turns = 0;
   for (const step of steps) {
+    if (ctx.risk === "escalate") break;
     ctx.input = step.text;
     let current = INTENT_AGENT[step.intent];
     while (current && turns < MAX_TURNS) {
@@ -118,7 +124,7 @@ export async function runAssistant(message: string, opts: { user: SessionUser | 
       if (path[path.length - 1] !== current) path.push(current);
       const r = await agent.run(ctx);
       if (r.text) texts.push(r.text);
-      if (!r.handoff) break;
+      if (ctx.blocked || !r.handoff) break;
       ctx.steps.push({ agent: current, kind: "handoff", detail: `${current} → ${r.handoff}` });
       current = r.handoff;
     }
@@ -141,6 +147,18 @@ export async function runAssistant(message: string, opts: { user: SessionUser | 
     report = c.report;
     path.push("Critic Agent");
     ctx.steps.push({ agent: "Critic Agent", kind: "critic", detail: `Score ${Math.round(c.report.score * 100)}% — ${Object.entries(c.report.checks).map(([k, v]) => `${k} ${v ? "✓" : "✗"}`).join(", ")}${c.report.revised ? " · revised" : ""}` });
+  }
+
+  // The model reviews public administrative answers, never overrides an emergency or a completed write.
+  const approved = flags.criticAgent && agentEnabled("Critic Agent") ? await reviewPublicReply(ctx, reply) : null;
+  if (approved !== null) {
+    ctx.steps.push({ agent: "Critic Agent", kind: "critic", detail: `LLM evidence review: ${approved ? "approved" : "rejected"}.` });
+    if (!approved) { if (report) { report.checks.grounded = false; report.score = Object.values(report.checks).filter(Boolean).length / Object.keys(report.checks).length; report.revised = true; } reply = "I cannot verify that answer reliably. Please contact reception for confirmation."; ctx.artifacts = []; }
+  }
+  // Final safety validation runs AFTER any critic modification.
+  if (ctx.risk !== "escalate") {
+    const final = outputGuardrail(reply, lang, health);
+    reply = final.text; guard = [...new Set([...guard, ...final.flags])];
   }
 
   // 7 · Persist the patient query so it appears on the doctor dashboard

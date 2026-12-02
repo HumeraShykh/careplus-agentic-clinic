@@ -122,7 +122,7 @@ export function Observability() {
                   {data.items.map((t) => (
                     <button key={t.id} onClick={async () => setOpen(await api(`/admin/traces/${t.id}`))} className="flex min-h-11 w-full flex-wrap items-center gap-2 px-5 py-3 text-left text-sm transition hover:bg-surface-2 cursor-pointer">
                       <span className="min-w-0 flex-1 basis-60 truncate">{t.input}</span>
-                      <Badge>{t.intent}</Badge>
+                      <Badge>{t.intent}</Badge><Badge>{t.mode === "llm" ? "OpenAI" : "Rules / safety"}</Badge>
                       {t.risk === "escalate" && <Badge tone="danger">Urgent</Badge>}
                       {t.errors > 0 && <Badge tone="danger">{t.errors} error</Badge>}
                       {t.feedback === "up" && <ThumbsUp className="size-3.5 text-ok" />}{t.feedback === "down" && <ThumbsDown className="size-3.5 text-danger" />}

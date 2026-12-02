@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🏥 CarePlus Family Clinic — V2
+# 🏥 CarePlus Family Clinic — V3 (Hybrid Agentic AI)
 
 **A full-stack, multi-agent clinic platform with an MCP tool server and a Forward Deployed Engineering (FDE) workspace: configure, roll out, evaluate and hand over without rewriting code.**
 
@@ -19,6 +19,27 @@
 > **Note:** CarePlus is a **fictional** clinic built for the MS Agentic AI course. All names, phone numbers, fees and addresses are demo data. The assistant never diagnoses or prescribes.
 
 ---
+
+
+## V3 quick start — macOS (Node 24+ recommended)
+
+```bash
+cp .env.example .env
+chmod 600 .env
+open -e .env
+```
+Paste your own key after `OPENAI_API_KEY=`; save. Never share or commit `.env`.
+
+```bash
+npm ci
+npm run test:api-key
+npm run dev
+```
+Open http://localhost:47322. Fresh database uses demo data and defaults to LLM enabled. Open the patient assistant and ask “What would dental scaling set me back?” Inspect the OpenAI-assisted trace and MCP `quote_fees` action. In an emergency, deterministic safety takes priority and the trace may correctly show rules/safety mode.
+
+Run `npm test` and `npm run eval` for the offline baseline. `npm run eval:llm` explicitly enables paid model calls for the same scenarios (may consume API credits; per-query fallback is possible). Inspect traces to verify actual model usage.
+
+**Boundaries:** this is a fictional academic clinic, not a clinically validated medical device or production deployment. Use invented data only. The model plans, while typed specialist components execute authorized tools. Appointment writes require patient intent and authentication; clinical decisions remain human. No private chain-of-thought is exposed: traces contain execution summaries.
 
 ## 📋 Table of contents
 
@@ -47,11 +68,11 @@
 A small family clinic runs on phone calls, paper registers and WhatsApp messages. Patients wait on hold to book, doctors lose track of urgent queries, lab reports and invoices are handed over by hand, and the clinic owner has no visibility into no-shows, wait times or patient satisfaction. Off-the-shelf "chatbots" make this worse: they guess medical answers, ignore emergencies and can't be adapted to the clinic's own hours, fees and specialties.
 
 ### The solution
-CarePlus V2 is a working platform that a Forward Deployed Engineer can ship into the clinic and adapt on site:
+CarePlus V3 is an academic prototype that a Forward Deployed Engineer can ship into the clinic and adapt on site:
 
 - **Role-based portals** for patients, doctors and administrators, synchronised live over Server-Sent Events (a booking shows up on the doctor's dashboard instantly).
 - **A 12-agent assistant** (English, Urdu and Roman Urdu) that books, reschedules, answers billing/lab/FAQ questions, detects emergencies and escalates to a human, with guardrails, a critic, memory and a full ReAct trace for every reply.
-- **A real MCP server** exposing 13 clinic tools to the agents, and to any MCP client (Claude Desktop, Cursor) over stdio or HTTP.
+- **A real MCP server** exposing 13 clinic tools internally; external unauthenticated MCP clients receive five public read-only tools.
 - **An FDE Workspace** where discovery, live configuration, feature-flag rollouts, evals, observability, feedback, human-in-the-loop SLAs, go-live readiness and handover are real features, not slides.
 
 ---
@@ -94,11 +115,11 @@ Home (services, doctors, gallery, contact form), **How the agents work**, the **
 
 Twelve cooperating agents (`server/agents/registry.ts`). Every message runs through the pipeline in `server/agents/runner.ts`:
 
-**input guardrail → memory → supervisor/planner → [specialist agent → MCP tool calls → handoff]\* → output guardrail → critic → memory → trace**
+**Patient query → safety guardrails + memory → LLM Supervisor & Planner → specialist agents + authorized MCP tools → validation → response + trace**
 
 | # | Agent | Responsibility |
 |---|---|---|
-| 1 | **Supervisor Agent** | Detects intent (incl. multi-intent), plans and routes to a specialist |
+| 1 | **Supervisor Agent** | Uses validated OpenAI plans (or offline fallback), decomposes requests and routes to specialists |
 | 2 | **Guardrail Agent** | Masks personal data, blocks prompt injection/off-topic, stops any diagnosis or prescription |
 | 3 | **Memory Agent** | Short-term conversation memory per user/session |
 | 4 | **Triage Agent** | Risk assessment; emergencies show emergency numbers and open an urgent ticket |
@@ -106,7 +127,7 @@ Twelve cooperating agents (`server/agents/registry.ts`). Every message runs thro
 | 6 | **Scheduler Agent** | Lists, cancels and reschedules appointments |
 | 7 | **Billing Agent** | Fee quotes and invoices |
 | 8 | **Lab Reports Agent** | Lab report status and results |
-| 9 | **FAQ Agent** | RAG over the clinic knowledge base (optional LLM mode) |
+| 9 | **FAQ Agent** | Grounded RAG with optional LLM generation and review |
 | 10 | **Human Handoff Agent** | Creates callback/contact escalations for staff |
 | 11 | **Critic Agent** | Scores each reply (grounded, safe, language, actionable, concise) and repairs it once (Reflexion) |
 | 12 | **Analytics Agent** | Turns traces into KPIs and insights for the admin dashboard |
@@ -200,7 +221,7 @@ See [`docs/MCP.md`](docs/MCP.md) for details.
 | Database | SQLite via the built-in `node:sqlite` (no native build step) |
 | Agents | Custom multi-agent runtime: handoffs, tool calling, guardrails, memory, critic, ReAct traces, evals |
 | Tools | Model Context Protocol (`@modelcontextprotocol/sdk`): in-process, stdio, Streamable HTTP |
-| Optional LLM | OpenAI-compatible Chat Completions (`OPENAI_API_KEY`), used only when the `llmMode` flag is on |
+| Optional LLM | OpenAI-compatible Chat Completions (`OPENAI_API_KEY`), used for planning, FAQ generation and public response review when the `llmMode` flag is on |
 | Testing | `node:test` (API, agents, FDE), eval suite, Playwright (WebKit + Chromium) smoke tests |
 | DevOps | Docker multi-stage build (`node:24-alpine`), Docker Compose, health check, named volume |
 
@@ -285,11 +306,11 @@ All optional. Copy [`.env.example`](.env.example) for reference. The app does **
 | `HOST` | `0.0.0.0` | Bind address |
 | `DB_PATH` | `./data/careplus.db` | SQLite database file |
 | `API_PORT` | `47323` | Dev only: where Vite proxies `/api` and `/mcp` |
-| `OPENAI_API_KEY` | *(empty)* | Optional: enables **LLM mode** for the FAQ agent |
+| `OPENAI_API_KEY` | *(empty)* | Enables LLM Supervisor planning, FAQ generation and public-answer validation |
 | `OPENAI_MODEL` | `gpt-4o-mini` | Model used in LLM mode |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible endpoint |
 
-**LLM mode:** without a key, every agent runs fully offline (deterministic rules + RAG). With a key, turn on the `llmMode` flag in *Admin → FDE Workspace → Flags* (with an optional rollout %).
+**LLM mode:** without a key, every agent runs fully offline (deterministic rules + RAG). With a key, LLM mode is enabled by default on a fresh demo database. For an existing database, check Admin → FDE Workspace → Flags → LLM mode and set rollout to 100%.
 
 ---
 
@@ -316,7 +337,7 @@ More: `bilal@careplus.demo`, `maria@careplus.demo` (`Patient@123`). Every other 
 ## 🧪 Testing & evaluation
 
 ```bash
-npm test                 # 33 node:test tests: API flows, agents, FDE workspace
+npm test                 # 34 node:test tests: API flows, agents, FDE workspace
 npm run eval             # 26-case agent eval suite (routing, triage, safety, multi-intent, HITL …)
 npx playwright install webkit   # once, for the browser smoke test
 npm run test:e2e         # Playwright WebKit smoke test: every route × every role
@@ -324,7 +345,7 @@ E2E_BROWSER=chromium npm run test:e2e
 E2E_BASE=http://localhost:8080 npm run test:e2e   # against a running deployment (e.g. Docker)
 ```
 
-Current status: **33/33 tests passing**, **26/26 evals (100%)**, **40/40 smoke checks** in WebKit and Chromium.
+V3 verification: 34/34 automated tests passed using Node 22 native TypeScript stripping (including a mocked OpenAI integration test). Frontend and backend TypeScript checks passed. Live provider calls, browser smoke tests and Docker build still require local verification.
 `npm run eval` uses `data/careplus.db` when present, so custom eval cases and live configuration are included, and each run is saved to the eval history.
 
 ---

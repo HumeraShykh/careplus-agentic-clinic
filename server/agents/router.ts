@@ -81,7 +81,7 @@ export const INTENT_AGENT: Record<Intent, string> = {
 export const supervisor: Agent = {
   name: "Supervisor Agent",
   role: "Classifies each request, builds a plan for multi-part messages and hands off to the right specialist.",
-  instructions: "Score intents with rules first; triage always runs before booking; never answer clinical questions yourself.",
+  instructions: "Use validated LLM plans when configured; deterministic fallback and emergency override; never diagnose.",
   tools: [],
   handoffs: Object.values(INTENT_AGENT).filter((n) => n !== "Supervisor Agent"),
   async run(ctx) {

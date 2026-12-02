@@ -34,7 +34,7 @@ export const clinicConfig = {
     onlineBooking: true,
     aiAssistant: true,
     criticAgent: true,
-    llmMode: false,
+    llmMode: true,
     labReportsPortal: true,
     assistantRolloutPercent: 100,
   },

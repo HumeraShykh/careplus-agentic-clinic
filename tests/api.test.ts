@@ -140,7 +140,8 @@ describe("MCP over HTTP", () => {
     const c = new Client({ name: "test", version: "1.0.0" });
     await c.connect(new StreamableHTTPClientTransport(new URL(`${s.base}/mcp`)));
     const { tools } = await c.listTools();
-    assert.ok(tools.length >= 12);
+    assert.equal(tools.length, 5);
+    assert.ok(!tools.some(t => t.name === "get_lab_report" || t.name === "cancel_appointment"));
     const r: any = await c.callTool({ name: "search_doctors", arguments: { query: "dent" } });
     assert.match(r.content[0].text, /Hassan Qureshi/);
     await c.close();

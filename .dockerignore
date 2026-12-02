@@ -1,7 +1,12 @@
 node_modules
 dist
-data
+/data/
 *.log
 .env
+.env.*
+!.env.example
+.git
+*.pptx
+*.bak
 .DS_Store
 ._*

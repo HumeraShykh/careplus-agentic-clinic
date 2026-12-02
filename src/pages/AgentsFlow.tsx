@@ -8,7 +8,7 @@ const PIPELINE: Node[] = [
   { name: "Patient message", icon: UserRound, does: "Typed in the portal or the website chat (English; Urdu understood).", tone: "accent" },
   { name: "Guardrail Agent", icon: ShieldCheck, does: "Masks phone/CNIC/email, blocks prompt injection and off-topic requests.", tone: "warn" },
   { name: "Memory Agent", icon: Brain, does: "Recalls the patient's last doctor, offered slots and preferences." },
-  { name: "Supervisor (planner)", icon: Route, does: "Classifies intent, splits multi-part messages into a plan and routes each part." },
+  { name: "LLM Supervisor & Planner", icon: Route, does: "OpenAI selects specialist agents and decomposes tasks; validated plans and deterministic emergency override." },
 ];
 const SPECIALISTS: Node[] = [
   { name: "Triage Agent", icon: Stethoscope, does: "Checks red-flag symptoms. Urgent → emergency numbers + P0 ticket for a doctor.", tone: "danger" },
@@ -21,7 +21,7 @@ const SPECIALISTS: Node[] = [
 ];
 const AFTER: Node[] = [
   { name: "Output guardrail", icon: ShieldCheck, does: "Adds the medical disclaimer, blocks diagnosis and dosage advice.", tone: "warn" },
-  { name: "Critic Agent", icon: Sparkles, does: "Scores grounded / safe / actionable / concise and repairs weak replies." },
+  { name: "Critic Agent", icon: Sparkles, does: "Rule-based checks plus LLM evidence validation for public administrative answers." },
   { name: "Reply + trace", icon: CheckCircle2, does: "Patient gets the answer; every step is saved as a trace.", tone: "accent" },
 ];
 const LOOPS: Node[] = [
@@ -49,7 +49,7 @@ const WALK = [
   ["Supervisor", "Plan: 1) triage the symptoms, 2) book an appointment."],
   ["Triage Agent", "No red flags → routine. Hands off to the Booking Agent."],
   ["Booking Agent", "Calls the MCP tools search_doctors and get_available_slots and shows real free slots for tomorrow."],
-  ["Critic", "Checks the reply is grounded in tool results and safe (score 100%)."],
+  ["Critic", "Checks grounding and safety; public responses can receive an LLM evidence review."],
   ["Doctor dashboard", "The query and any booking appear instantly for the doctor (live updates)."],
 ];
 
@@ -58,7 +58,7 @@ export function AgentsFlow() {
     <div className="min-w-0">
       <p className="text-xs font-semibold uppercase tracking-wider text-brand">Architecture</p>
       <h1 className="mt-1 text-3xl font-bold tracking-tight">How the agents work</h1>
-      <p className="mt-2 max-w-2xl text-muted">Twelve small agents cooperate on every message. Each has one job, uses MCP tools to read or change clinic data, and hands off to the next. Safety checks run before and after, and a doctor stays in control of anything urgent.</p>
+      <p className="mt-2 max-w-2xl text-muted">Twelve role components cooperate as needed. The LLM Supervisor selects a bounded plan; specialist agents execute MCP tools and handoffs. Safety checks run before and after, and a doctor stays in control of anything urgent.</p>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
         <div>
@@ -95,7 +95,7 @@ export function AgentsFlow() {
         <Card className="p-6">
           <h2 className="text-lg font-bold">Agentic AI concepts used</h2>
           <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-            {[["Tools via MCP", "Agents never touch the DB directly"], ["Handoffs", "Agent-to-agent routing"], ["Planner", "Multi-intent messages"], ["ReAct trace", "Thought → action → observation"], ["Guardrails", "Input and output tripwires"], ["Memory", "Per-patient context"], ["Reflexion critic", "Self-check and repair"], ["RAG", "TF-IDF retrieval with sources"], ["Human in the loop", "Doctor clears P0 cases"], ["Evals", "Release gate ≥ 90%"], ["Feature flags", "Staged rollout per session"], ["Observability", "Latency, tool calls, cost"]].map(([t, d]) => (
+            {[["Tools via MCP", "Agents never touch the DB directly"], ["Handoffs", "Agent-to-agent routing"], ["Planner", "Multi-intent messages"], ["ReAct trace", "Decision summary → action → observation"], ["Guardrails", "Input and output tripwires"], ["Memory", "Per-patient context"], ["Validation critic", "Self-check and repair"], ["RAG", "TF-IDF retrieval with sources"], ["Human in the loop", "Doctor clears P0 cases"], ["Evals", "Release gate ≥ 90%"], ["Feature flags", "Staged rollout per session"], ["Observability", "Latency, tool calls, cost"]].map(([t, d]) => (
               <li key={t} className="rounded-xl bg-surface-2 px-3 py-2"><p className="font-semibold">{t}</p><p className="text-xs text-muted">{d}</p></li>
             ))}
           </ul>

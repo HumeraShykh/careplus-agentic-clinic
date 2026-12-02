@@ -12,5 +12,5 @@ import { createMcpServer } from "./server.ts";
 const path = resolve(process.env.DB_PATH ?? new URL("../../data/careplus.db", import.meta.url).pathname);
 const d = openDb(path);
 if (isEmpty(d)) seed(d);
-await createMcpServer().connect(new StdioServerTransport());
+await createMcpServer("public").connect(new StdioServerTransport());
 console.error(`CarePlus MCP server ready on stdio (db: ${path})`);

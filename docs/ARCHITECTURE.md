@@ -8,7 +8,7 @@ Slots are computed, not stored: `doctor weekly shifts − booked appointments �
 ## Agents
 | Agent | Responsibility | MCP tools |
 |---|---|---|
-| Supervisor | Classifies intent (rules-first), plans multi-intent messages, hands off | — |
+| Supervisor | Validated OpenAI plan, deterministic emergency override and offline fallback, multi-intent handoffs | — |
 | Guardrail | PII masking, prompt-injection and off-topic tripwires, no diagnosis/prescription in output | — |
 | Memory | Remembers name, phone, preferred doctor and offered slots across turns | — |
 | Triage | Red flags → P0 escalation (HITL); otherwise risk + specialty routing | create_escalation |

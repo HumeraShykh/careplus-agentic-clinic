@@ -21,24 +21,24 @@ export const triageAgent: Agent = {
   async run(ctx) {
     const raw = ctx.raw.toLowerCase();
     const norm = normalise(ctx.raw);
-    const flags = getRedFlags().filter((f) => raw.includes(f) || norm.includes(f));
-    if (flags.length) {
+    const flags = [...new Set([...clinicConfig.redFlags, ...getRedFlags()])].filter((f) => f.trim() && (raw.includes(f.toLowerCase()) || norm.includes(f.toLowerCase())));
+    if (flags.length || ctx.blocked) {
       ctx.risk = "escalate";
       ctx.blocked = true;
       think(ctx, this.name, `Red flags detected (${flags.join(", ")}) → P0. Routine booking blocked; doctor must review.`);
-      const r = await useTool(ctx, this.name, "create_escalation", {
+      const r = await useTool<{ ticketId: string }>(ctx, this.name, "create_escalation", {
         kind: "urgent", risk: "P0", summary: `Red flags: ${flags.join(", ")} — "${ctx.input.slice(0, 160)}"`,
         patient_id: ctx.user?.role === "patient" ? ctx.user.id : undefined, name: ctx.user?.name ?? ctx.memory.name ?? "Website visitor",
         phone: extractPhone(ctx.raw) ?? ctx.user?.phone ?? ctx.memory.phone ?? undefined, query_id: ctx.queryId,
       });
-      ctx.ticketId = r.data?.ticketId;
-      ctx.steps.push({ agent: this.name, kind: "hitl", detail: `Urgent ticket ${ctx.ticketId} sent to the duty doctor (approve clinic visit or send to ER).` });
+      ctx.ticketId = r.ok ? r.data?.ticketId : undefined;
+      ctx.steps.push({ agent: this.name, kind: "hitl", detail: ctx.ticketId ? `Urgent ticket ${ctx.ticketId} created for duty doctor review.` : "Urgent ticket failed; emergency guidance still displayed." });
       ctx.artifacts.push({ type: "emergency", numbers: clinicConfig.emergencyNumbers, ticketId: ctx.ticketId ?? "" });
       return {
         text: say(ctx.lang, {
-          en: "Your symptoms may need emergency care. Please call Rescue 1122 or Edhi 115 now, or go to the nearest emergency department. Please do not wait for a clinic appointment. Our duty doctor has been alerted and will review your message.",
-          roman: "Aap ke symptoms emergency ho sakte hain. Abhi Rescue 1122 ya Edhi 115 par call karein, ya qareebi emergency jayein. Clinic appointment ka intezar na karein. Duty doctor ko alert kar diya gaya hai.",
-          ur: "آپ کی علامات ایمرجنسی ہو سکتی ہیں۔ فوراً ریسکیو 1122 یا ایدھی 115 پر کال کریں یا قریبی ایمرجنسی جائیں۔ ڈیوٹی ڈاکٹر کو اطلاع دے دی گئی ہے۔",
+          en: "Your symptoms may need emergency care. Please call Rescue 1122 or Edhi 115 now, or go to the nearest emergency department. Please do not wait for a clinic appointment. Do not wait for a reply from this assistant.",
+          roman: "Aap ke symptoms emergency ho sakte hain. Abhi Rescue 1122 ya Edhi 115 par call karein, ya qareebi emergency jayein. Clinic appointment ka intezar na karein. Assistant ke jawab ka intezar na karein.",
+          ur: "آپ کی علامات ایمرجنسی ہو سکتی ہیں۔ فوراً ریسکیو 1122 یا ایدھی 115 پر کال کریں یا قریبی ایمرجنسی جائیں۔ اسسٹنٹ کے جواب کا انتظار نہ کریں۔",
         }),
       };
     }

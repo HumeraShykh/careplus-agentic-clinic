@@ -70,7 +70,7 @@ publicRoutes.post("/assistant/chat", async (req, res, next) => {
   try {
     const message = str(req.body?.message, 1000);
     if (!message) return res.status(400).json({ error: "Please type a message." });
-    const sessionId = str(req.body?.sessionId, 64) || "anonymous";
+    const sessionId = str(req.body?.sessionId, 64) || newId("SESSION");
     const u = req.user;
     const result = await runAssistant(message, { user: u ? { id: u.id, role: u.role, name: u.name, phone: u.phone } : null, sessionId });
     emit("queries");

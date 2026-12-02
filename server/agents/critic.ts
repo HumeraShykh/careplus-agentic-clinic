@@ -11,11 +11,11 @@ export function critic(ctx: Ctx, text: string, safe: boolean): { text: string; r
   let out = text;
   let revised = false;
   const actionable = () => ctx.artifacts.length > 0 || /\b(book|call|sign in|reply|choose|share|visit|reference|booking id|portal|my appointments|confirmed)\b/i.test(out);
-  if (!actionable() && ctx.intent !== "greeting") {
+  if (!actionable() && ctx.intent !== "greeting" && !ctx.blocked) {
     out += "\n\nWould you like me to book an appointment or connect you with reception?";
     revised = true;
   }
-  if (out.length > 900) {
+  if (out.length > 900 && !ctx.blocked) {
     out = `${out.slice(0, 860).replace(/\s+\S*$/, "")}…`;
     revised = true;
   }

@@ -5,11 +5,11 @@ services:
     image: careplus-clinic:2.0
     container_name: careplus-clinic
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       PORT: 8080
       DB_PATH: /data/careplus.db
-      # Optional: enables "LLM mode" (Admin → Settings). Without it the agents run fully offline.
+      # API key enables model planning on fresh demo databases; offline fallback remains available.
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
     volumes:

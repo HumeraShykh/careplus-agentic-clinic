@@ -264,7 +264,7 @@ const FLAG_INFO: Record<string, [string, string]> = {
   aiAssistant: ["Virtual assistant", "The chat assistant on the website and in the patient portal."],
   criticAgent: ["Critic agent", "Score and repair every reply before it is sent."],
   labReportsPortal: ["Lab report lookup", "Allow the assistant to look up lab report status."],
-  llmMode: ["LLM mode", "Use an LLM for FAQ answers when OPENAI_API_KEY is set; falls back to rules automatically."],
+  llmMode: ["LLM mode", "Enable OpenAI Supervisor planning, grounded FAQ generation and public-answer validation. Without a key or on failure, use the offline fallback."],
 };
 export function FlagsPage() {
   const toast = useToast();

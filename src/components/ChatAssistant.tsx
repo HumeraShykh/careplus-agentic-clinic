@@ -10,7 +10,7 @@ import type { Step } from "../lib/types.ts";
 import { Badge, cx, statusTone } from "./ui.tsx";
 
 type Artifact = { type: string; [k: string]: any };
-interface Msg { id: string; from: "user" | "bot"; text: string; artifacts?: Artifact[]; steps?: Step[]; path?: string[]; traceId?: string; critic?: { score: number } | null; ms?: number; rated?: "up" | "down" }
+interface Msg { id: string; from: "user" | "bot"; text: string; artifacts?: Artifact[]; steps?: Step[]; path?: string[]; traceId?: string; critic?: { score: number } | null; ms?: number; mode?: "rules" | "llm"; rated?: "up" | "down" }
 
 const SUGGESTIONS = ["Book a general checkup", "I have a toothache", "What are your clinic hours?", "How much is the Heart Check Package?", "Show my appointments", "Check report LAB-1001"];
 const sessionId = () => {
@@ -36,7 +36,7 @@ export function ChatPanel({ className, compact }: { className?: string; compact?
     setBusy(true);
     try {
       const r = await api<any>("/assistant/chat", { body: { message, sessionId: sessionId() } });
-      setMsgs((m) => [...m, { id: r.traceId, from: "bot", text: r.reply, artifacts: r.artifacts, steps: r.steps, path: r.path, traceId: r.traceId, critic: r.critic, ms: r.ms }]);
+      setMsgs((m) => [...m, { id: r.traceId, from: "bot", text: r.reply, artifacts: r.artifacts, steps: r.steps, path: r.path, traceId: r.traceId, critic: r.critic, ms: r.ms, mode: r.mode }]);
     } catch (e) {
       setMsgs((m) => [...m, { id: `e${Date.now()}`, from: "bot", text: (e as Error).message }]);
     } finally {
@@ -73,6 +73,7 @@ export function ChatPanel({ className, compact }: { className?: string; compact?
                 <div className="max-w-[92%] space-y-2">
                   <div className="whitespace-pre-line rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3 text-sm leading-relaxed">{m.text}</div>
                   {m.artifacts?.map((a, i) => <ArtifactView key={i} a={a} onSend={send} signedIn={Boolean(user)} />)}
+                  {m.mode && <p className="text-[11px] text-muted">{m.mode === "llm" ? "OpenAI-assisted execution" : "Deterministic safety / fallback"}</p>}
                   {m.steps && <TraceToggle m={m} onRate={rate} />}
                 </div>
               )}
@@ -92,7 +93,7 @@ export function ChatPanel({ className, compact }: { className?: string; compact?
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your message…" aria-label="Message" className="h-9 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-muted/70" />
           <button type="submit" disabled={!text.trim() || busy} aria-label="Send" className="hit grid size-10 place-items-center rounded-xl bg-brand text-white transition hover:bg-brand-strong disabled:opacity-40 cursor-pointer dark:text-[#04201d]"><ArrowUp className="size-4" /></button>
         </div>
-        <p className="mt-2 text-center text-[11px] text-muted">The assistant does not give medical advice. In an emergency call 1122.</p>
+        <p className="mt-2 text-center text-[11px] text-muted">Fictional demo only. Do not enter real patient data. In an emergency seek immediate medical care.</p>
       </form>
     </div>
   );
@@ -129,7 +130,7 @@ function ArtifactView({ a, onSend, signedIn }: { a: Artifact; onSend: (t: string
         <div className={cx(box, "border-danger/30 bg-danger-soft")}>
           <p className="flex items-center gap-2 font-semibold text-danger"><AlertTriangle className="size-4" />Emergency numbers</p>
           <div className="mt-2 flex flex-wrap gap-2">{a.numbers.map((n: any) => <a key={n.tel} href={`tel:${n.tel}`} className="inline-flex items-center gap-1.5 rounded-lg bg-danger px-3 py-1.5 text-xs font-semibold text-white"><Phone className="size-3.5" />{n.label}</a>)}</div>
-          <p className="mt-2 text-xs text-muted">Reference {a.ticketId} · reviewed by the duty doctor</p>
+          <p className="mt-2 text-xs text-muted">{a.ticketId ? `Reference ${a.ticketId} · pending doctor review` : "Ticket unavailable. Seek emergency care now."}</p>
         </div>
       );
     case "appointments":

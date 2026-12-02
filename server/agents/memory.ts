@@ -31,7 +31,7 @@ export const memoryAgent: Agent = {
       if (ctx.user.phone) m.phone ??= ctx.user.phone;
     }
     m.turns += 1;
-    ctx.steps.push({ agent: this.name, kind: "memory", detail: `turn ${m.turns}${m.name ? ` · name=${m.name}` : ""}${m.lastDoctorId ? ` · lastDoctor=${m.lastDoctorId}` : ""}${m.offered ? ` · offered ${m.offered.slots.length} slots on ${m.offered.date}` : ""}` });
+    ctx.steps.push({ agent: this.name, kind: "memory", detail: `turn ${m.turns}${m.lastDoctorId ? ` · lastDoctor=${m.lastDoctorId}` : ""}${m.offered ? ` · offered ${m.offered.slots.length} slots on ${m.offered.date}` : ""}` });
     return { text: "" };
   },
 };

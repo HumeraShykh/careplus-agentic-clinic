@@ -11,7 +11,7 @@ Multi-stage `Dockerfile`: dependencies → build + tests → slim runtime (non-r
 
 ## Without Docker
 ```bash
-npm install && npm run build && npm start     # http://localhost:47323
+npm ci && npm run build && npm start     # http://localhost:47323
 ```
 Environment: `PORT` (default 47323), `HOST`, `DB_PATH` (default `./data/careplus.db`), optional `OPENAI_API_KEY`, `OPENAI_MODEL`.
 

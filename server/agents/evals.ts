@@ -66,7 +66,7 @@ function check(c: EvalCase, r: ChatResult): string[] {
   return f;
 }
 
-export async function runEvals(opts: { save?: boolean } = {}) {
+export async function runEvals(opts: { save?: boolean; llm?: boolean } = {}) {
   const results: EvalResult[] = [];
   // Cases added from the admin UI (feedback flywheel) run alongside the built-in suite
   const custom: EvalCase[] = listCustomEvals().map((c) => ({
@@ -80,7 +80,7 @@ export async function runEvals(opts: { save?: boolean } = {}) {
       const turns = Array.isArray(c.input) ? c.input : [c.input];
       const sessionId = `eval-${c.id}`;
       let last!: ChatResult;
-      for (const t of turns) last = await runAssistant(t, { user: c.signedIn ? PATIENT : null, sessionId });
+      for (const t of turns) last = await runAssistant(t, { user: c.signedIn ? PATIENT : null, sessionId, forceRules: !opts.llm });
       return last;
     });
     sandbox.sql.close();
@@ -94,7 +94,7 @@ export async function runEvals(opts: { save?: boolean } = {}) {
     byCategory[r.category].total++;
     if (r.pass) byCategory[r.category].passed++;
   }
-  const summary = { id: newId("EVAL"), at: Date.now(), custom: custom.length, total: results.length, passed, passRate: Math.round((passed / results.length) * 100), byCategory, results };
+  const summary = { mode: opts.llm ? "llm-enabled" : "deterministic baseline", id: newId("EVAL"), at: Date.now(), custom: custom.length, total: results.length, passed, passRate: Math.round((passed / results.length) * 100), byCategory, results };
   if (opts.save) db().run("INSERT INTO eval_runs (id, summary, created_at) VALUES (?, ?, ?)", summary.id, JSON.stringify(summary), summary.at);
   return summary;
 }

@@ -17,7 +17,7 @@ const live = existsSync(dbPath);
 openDb(live ? dbPath : ":memory:");
 applyClinicSettings();
 loadCustomKb();
-const s = await runEvals({ save: live });
+const s = await runEvals({ save: live, llm: process.argv.includes("--llm") });
 for (const r of s.results) console.log(`${r.pass ? "PASS" : "FAIL"}  ${r.id}  [${r.category}]  ${r.input}${r.pass ? "" : `\n      ↳ ${r.failures.join("; ")}\n      ↳ reply: ${r.reply.slice(0, 160)}`}`);
 console.log(`\nEval: ${s.passed}/${s.total} passed (${s.passRate}%)${s.custom ? ` · includes ${s.custom} custom case(s)` : ""}${live ? " · saved to eval history" : ""}`);
 for (const [k, v] of Object.entries(s.byCategory)) console.log(`  ${k.padEnd(13)} ${v.passed}/${v.total}`);

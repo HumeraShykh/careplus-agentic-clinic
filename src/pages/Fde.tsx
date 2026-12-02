@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Badge, Card, rise, Stagger } from "../components/ui.tsx";
 
 const FLYWHEEL = [
-  { t: "Embed", d: "Shadowed the reception desk for a full week of sessions: phone bookings, walk-ins, fee questions and lab collections.", i: Search },
+  { t: "Embed", d: "Simulated one week of reception discovery: phone bookings, walk-ins, fee questions and lab collections.", i: Search },
   { t: "Diagnose", d: "Ranked problems by patient harm, not by noise: missed urgent symptoms (P0), double bookings (P1), after-hours calls lost (P2), repetitive fee questions (P3).", i: Gauge },
   { t: "Build", d: "Shipped the thinnest slice that fixes P0–P2: live slot engine, role-based portals, and a multi-agent assistant with guardrails and human sign-off.", i: Wrench },
   { t: "Prove", d: "A 26-case evaluation suite (safety, routing, booking, RAG, multi-intent, memory) runs in a sandbox. Release gate: ≥ 90% pass rate.", i: CheckCircle2 },
@@ -16,7 +16,7 @@ const ARCH = [
   ["Intake", "Guardrail Agent masks phone, CNIC and email; blocks prompt injection and off-topic requests. Memory Agent loads context."],
   ["Triage", "Supervisor plans multi-part requests. Triage Agent checks red flags first — emergencies are escalated and booking is blocked."],
   ["Action", "Booking, Scheduler, Billing, Lab Reports and FAQ (RAG) agents act only through MCP tools, so every action is typed, logged and auditable."],
-  ["Guardrail", "Output guardrail removes any diagnosis or prescription. Critic Agent scores each reply and repairs it before it is sent."],
+  ["Guardrail", "Output checks block recognized diagnosis and prescription patterns. The critic validates public administrative answers against evidence."],
   ["Human in the loop", "Urgent cases open a P0 ticket that only a doctor can clear. Callbacks go to the reception queue. Every decision is recorded."],
 ];
 
@@ -27,7 +27,7 @@ export default function FdePage() {
         <motion.div variants={rise}><Badge tone="brand">Forward Deployed Engineering case study</Badge></motion.div>
         <motion.h1 variants={rise} className="mt-4 text-4xl font-extrabold md:text-5xl">From a phone-only front desk to a connected clinic.</motion.h1>
         <motion.p variants={rise} className="mt-4 max-w-3xl text-lg text-muted">
-          CarePlus version 1 was a brochure website: appointments only by phone during desk hours, no record of after-hours enquiries, and no safe path for urgent symptoms. This page documents how version 2 was discovered, built, proven and deployed.
+          CarePlus version 1 was a brochure website: appointments only by phone during desk hours, no record of after-hours enquiries, and no safe path for urgent symptoms. This page documents how the academic prototype was designed, evaluated and prepared for deployment.
         </motion.p>
       </Stagger>
 
@@ -50,7 +50,7 @@ export default function FdePage() {
       </Stagger>
 
       <h2 className="mt-14 text-2xl font-bold">Agent architecture</h2>
-      <p className="mt-2 text-muted">Twelve agents cooperate through handoffs. Rules run first for reliability; an LLM is optional and always grounded.</p>
+      <p className="mt-2 text-muted">Twelve role components cooperate through handoffs. OpenAI plans and routes requests when configured; deterministic safety checks and bounded MCP tools constrain execution.</p>
       <div className="mt-4 space-y-3">
         {ARCH.map(([t, d], i) => (
           <motion.div key={t} initial={{ opacity: 0, x: -12 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }} className="flex items-start gap-4 rounded-2xl border border-line bg-surface p-4">

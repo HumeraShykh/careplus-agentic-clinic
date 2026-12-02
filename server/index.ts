@@ -52,7 +52,7 @@ export function createApp(dbPath: string) {
 
   // MCP over Streamable HTTP (stateless): connect any MCP client to http://host:port/mcp
   app.post("/mcp", async (req, res) => {
-    const server = createMcpServer();
+    const server = createMcpServer(req.user?.role === "admin" ? "internal" : "public");
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on("close", () => {
       transport.close();
@@ -86,7 +86,7 @@ export function createApp(dbPath: string) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT ?? 47323);
   const dbPath = resolve(process.env.DB_PATH ?? join(root, "data", "careplus.db"));
-  createApp(dbPath).listen(port, process.env.HOST ?? "0.0.0.0", () => {
+  createApp(dbPath).listen(port, process.env.HOST ?? "127.0.0.1", () => {
     console.log(`CarePlus API on http://localhost:${port}  (MCP: http://localhost:${port}/mcp, db: ${dbPath})`);
   });
 }
